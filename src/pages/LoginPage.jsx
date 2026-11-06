@@ -36,7 +36,7 @@ export default function LoginPage({ onLogin, sessionExpired = false }) {
             <img src="/images/orac-systems-logo.png" alt="Orac Systems" className="h-12 w-12 rounded-full bg-white object-contain shadow-sm" />
             <div>
               <div className="text-xl font-bold tracking-tight text-orac-slate">ORAC-IOS</div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-orac-text-muted">Industrial Service Management</div>
+              <div className="font-semibold uppercase tracking-wider text-orac-text-muted">Industrial Service Management</div>
             </div>
           </div>
 

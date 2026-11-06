@@ -123,7 +123,7 @@ export default function NotificationBell() {
         {notice && (
           <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 shadow-lg dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
             <span>{notice}</span>
-            <button type="button" onClick={() => setNotice("")} className="shrink-0 rounded px-1 text-xs font-semibold underline">Dismiss</button>
+            <button type="button" onClick={() => setNotice("")} className="shrink-0 rounded px-1 text-sm font-semibold underline">Dismiss</button>
           </div>
         )}
       </div>
@@ -134,7 +134,7 @@ export default function NotificationBell() {
           className="fixed inset-x-2 top-16 z-50 overflow-hidden rounded-lg border border-gray-100 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <h2 className="text-sm font-semibold text-orac-slate">Notifications</h2>
+            <h2 className="text-base font-semibold text-orac-slate">Notifications</h2>
             {unread > 0 && (
               <button type="button" onClick={markAllRead} className="min-h-[24px] text-xs font-semibold text-orac-blue underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-orac-blue">
                 Mark all read

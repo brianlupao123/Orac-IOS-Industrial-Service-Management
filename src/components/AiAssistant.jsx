@@ -87,7 +87,7 @@ export default function AiAssistant({ user }) {
               </svg>
             </div>
             <div>
-              <h3 className="text-sm font-semibold">ORAC Assistant</h3>
+              <h3 className="text-base font-semibold">ORAC Assistant</h3>
               <p className="text-xs text-white/70">Read-only Operational Helper</p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function AiAssistant({ user }) {
                 </svg>
               </button>
             </div>
-            <p className="mt-2 text-center text-xs text-orac-text-muted">
+            <p className="mt-2 text-center text-sm text-orac-text-muted">
               AI can make mistakes. Verify critical data.
             </p>
           </form>

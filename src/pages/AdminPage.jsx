@@ -470,7 +470,7 @@ export default function AdminPage({ user }) {
               <label className="mb-1 block text-sm font-semibold text-gray-700">Payroll Employee Code</label>
               <input name="employee_code" maxLength={32} defaultValue={userModal.data?.employee_code || ""} placeholder="Pastel employee code" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-orac-blue focus:ring-2 focus:ring-orac-blue/20" />
             </div>
-            <p className="text-xs text-gray-500 sm:col-span-2">Used only for the Finance payroll report and the Sage Pastel export. The employee code is sent to Pastel when set; otherwise the national ID is.</p>
+            <p className="text-gray-500 sm:col-span-2">Used only for the Finance payroll report and the Sage Pastel export. The employee code is sent to Pastel when set; otherwise the national ID is.</p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold text-gray-700">Account Status</label>

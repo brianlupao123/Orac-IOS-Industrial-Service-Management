@@ -638,3 +638,63 @@ test("idempotency retry safety: content fingerprint preserves exact request IDs 
   assert.equal(idC_retry, idC_initial);
   assert.notEqual(idC_retry, idB_initial);
 });
+
+test("matchTechnician & validation: name and ID conflict produces a row error (misaligned columns guard)", () => {
+  const techs = [
+    { id: "t1", name: "Tapiwa Marufu", national_id: "63-111-A-01", is_active: true },
+    { id: "t2", name: "John Moyo", national_id: "63-222-B-42", is_active: true }
+  ];
+  const dispatches = [{ id: "d1", dispatch_number: "DC-001" }];
+
+  // Name is Tapiwa Marufu, but ID belongs to John Moyo (column misalignment)
+  const row = { workerName: "Tapiwa Marufu", nationalId: "63-222-B-42" };
+  const match = matchTechnician(row, techs);
+  assert.ok(match?.conflict, "Should return conflict object");
+  assert.match(match.message, /Technician name "Tapiwa Marufu" does not match National ID "63-222-B-42"/);
+
+  // In batch validation, this becomes a blocking row error
+  const parsedRows = parseDelimitedText("Date,Technician,National ID,Dispatch,Hours\n2026-11-05,Tapiwa Marufu,63-222-B-42,DC-001,8.0");
+  const validated = validateImportBatch(parsedRows, techs, dispatches, "d1");
+  assert.equal(validated[0].isValid, false);
+  assert.ok(validated[0].errors.some((err) => err.includes("does not match National ID")));
+});
+
+test("matchTechnician & validation: unknown National ID with valid name matches by name and warns", () => {
+  const techs = [
+    { id: "t1", name: "Tapiwa Marufu", national_id: "63-111-A-01", is_active: true }
+  ];
+  const dispatches = [{ id: "d1", dispatch_number: "DC-001" }];
+
+  // Name is Tapiwa Marufu, ID is unrecognised/unverified
+  const row = { workerName: "Tapiwa Marufu", nationalId: "99-999-Z-00" };
+  const match = matchTechnician(row, techs);
+  assert.equal(match.id, "t1");
+  assert.ok(match.unverifiedIdWarning);
+  assert.match(match.unverifiedIdWarning, /National ID "99-999-Z-00" was not found for any active technician; matched by name "Tapiwa Marufu"/);
+
+  // In batch validation, the row is valid but has the unverified ID warning
+  const parsedRows = parseDelimitedText("Date,Technician,National ID,Dispatch,Hours\n2026-11-05,Tapiwa Marufu,99-999-Z-00,DC-001,8.0");
+  const validated = validateImportBatch(parsedRows, techs, dispatches, "d1");
+  assert.equal(validated[0].isValid, true);
+  assert.ok(validated[0].warnings.some((w) => w.includes("National ID \"99-999-Z-00\" was not found")));
+});
+
+test("matchTechnician & validation: ID-only row with blank name matches by ID and validates", () => {
+  const techs = [
+    { id: "t2", name: "John Moyo", national_id: "63-222-B-42", trade: "Fitter", is_active: true }
+  ];
+  const dispatches = [{ id: "d1", dispatch_number: "DC-001" }];
+
+  // Name is blank, but valid National ID provided
+  const row = { workerName: "", nationalId: "63-222-B-42" };
+  const match = matchTechnician(row, techs);
+  assert.equal(match?.id, "t2");
+  assert.equal(match.name, "John Moyo");
+
+  // In batch validation, the effective worker name is inferred from the matched technician
+  const parsedRows = parseDelimitedText("Date,Technician,National ID,Dispatch,Hours\n2026-11-05,,63-222-B-42,DC-001,8.0");
+  const validated = validateImportBatch(parsedRows, techs, dispatches, "d1");
+  assert.equal(validated[0].isValid, true);
+  assert.equal(validated[0].workerName, "John Moyo");
+  assert.equal(validated[0].matchedTech?.id, "t2");
+});

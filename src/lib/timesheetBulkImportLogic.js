@@ -234,48 +234,123 @@ export function parseDelimitedText(text) {
 }
 
 // Exact matching for active technician profiles (no loose substring or trade fallback)
-// Normalized whitespace matching and ambiguous name detection with National ID disambiguation
+// Normalized whitespace matching and ambiguous name detection with National ID disambiguation and conflict detection
 export function matchTechnician(row, technicians) {
-  if (!row.workerName && !row.nationalId) return null;
+  const hasName = Boolean(row?.workerName && String(row.workerName).trim());
+  const hasNatId = Boolean(row?.nationalId && String(row.nationalId).trim());
+  if (!hasName && !hasNatId) return null;
+
   const activeTechs = (technicians || []).filter((t) => t.is_active !== false);
 
-  // 1. If explicit nationalId column was supplied, match by it first (takes precedence to disambiguate)
-  if (row.nationalId) {
-    const cleanNatCol = String(row.nationalId).trim().replace(/[-\s]/g, "").toLowerCase();
-    if (cleanNatCol) {
-      const byCol = activeTechs.find((t) => {
-        if (!t.national_id) return false;
-        const cleanTId = t.national_id.replace(/[-\s]/g, "").toLowerCase();
-        return cleanTId === cleanNatCol;
+  // 1. Resolve candidate by explicit National ID column if provided
+  let techById = null;
+  const cleanNatCol = hasNatId ? String(row.nationalId).trim().replace(/[-\s]/g, "").toLowerCase() : "";
+  if (cleanNatCol) {
+    techById = activeTechs.find((t) => {
+      if (!t.national_id) return false;
+      return t.national_id.replace(/[-\s]/g, "").toLowerCase() === cleanNatCol;
+    }) || null;
+  }
+
+  // 2. Resolve candidate by workerName if provided
+  let techByName = null;
+  let nameIsAmbiguous = false;
+  let ambiguousMatches = [];
+  const cleanInput = hasName ? String(row.workerName).trim().toLowerCase().replace(/\s+/g, " ") : "";
+
+  if (cleanInput) {
+    // Check if workerName is formatted as an exact national ID
+    const byIdInName = activeTechs.find((t) => {
+      if (!t.national_id) return false;
+      return t.national_id.replace(/[-\s]/g, "").toLowerCase() === cleanInput.replace(/[-\s]/g, "");
+    });
+
+    if (byIdInName) {
+      techByName = byIdInName;
+    } else {
+      const matches = activeTechs.filter((t) => {
+        const full1 = (t.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const full2 = `${t.first_name || ""} ${t.last_name || ""}`.trim().toLowerCase().replace(/\s+/g, " ");
+        return (full1 && full1 === cleanInput) || (full2 && full2 === cleanInput);
       });
-      if (byCol) return byCol;
+      if (matches.length > 1) {
+        nameIsAmbiguous = true;
+        ambiguousMatches = matches;
+      } else if (matches.length === 1) {
+        techByName = matches[0];
+      }
     }
   }
 
-  const cleanInput = (row.workerName || "").trim().toLowerCase().replace(/\s+/g, " ");
+  // CASE 1: Both name and ID provided
+  if (hasName && hasNatId) {
+    // If name matched multiple technicians (ambiguous), disambiguate if techById is one of them
+    if (nameIsAmbiguous) {
+      if (techById && ambiguousMatches.some((m) => m.id === techById.id)) {
+        return techById; // Disambiguated!
+      }
+      if (techById) {
+        return {
+          conflict: true,
+          techById,
+          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+        };
+      }
+      return {
+        ambiguous: true,
+        count: ambiguousMatches.length,
+        matches: ambiguousMatches,
+        unverifiedIdWarning: `National ID "${row.nationalId}" was not found for any active technician; name "${row.workerName}" is ambiguous.`
+      };
+    }
 
-  // 2. Match by exact national ID typed in workerName if supplied (ignores dashes and spaces)
-  if (cleanInput) {
-    const byId = activeTechs.find((t) => {
-      if (!t.national_id) return false;
-      const cleanId = t.national_id.replace(/[-\s]/g, "").toLowerCase();
-      return cleanId === cleanInput.replace(/[-\s]/g, "");
-    });
-    if (byId) return byId;
+    // Both resolved to a specific technician: check agreement
+    if (techById && techByName) {
+      if (techById.id !== techByName.id) {
+        return {
+          conflict: true,
+          techById,
+          techByName,
+          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+        };
+      }
+      return techById;
+    }
+
+    // Name matched an active technician, but National ID did not match any active technician: warn
+    if (!techById && techByName) {
+      return {
+        ...techByName,
+        unverifiedIdWarning: `National ID "${row.nationalId}" was not found for any active technician; matched by name "${techByName.name || techByName.first_name}".`
+      };
+    }
+
+    // ID matched an active technician, but Name did not match any active technician
+    if (techById && !techByName) {
+      return {
+        conflict: true,
+        techById,
+        message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+      };
+    }
+
+    return null;
   }
 
-  // 3. Match by exact normalized full name
-  const matches = activeTechs.filter((t) => {
-    const full1 = (t.name || "").trim().toLowerCase().replace(/\s+/g, " ");
-    const full2 = `${t.first_name || ""} ${t.last_name || ""}`.trim().toLowerCase().replace(/\s+/g, " ");
-    return (full1 && full1 === cleanInput) || (full2 && full2 === cleanInput);
-  });
-
-  if (matches.length > 1) {
-    return { ambiguous: true, count: matches.length, matches };
+  // CASE 2: ID-only row (blank name, valid National ID)
+  if (!hasName && hasNatId) {
+    if (techById) {
+      return techById;
+    }
+    return null;
   }
-  if (matches.length === 1) {
-    return matches[0];
+
+  // CASE 3: Name-only row (no National ID provided)
+  if (hasName && !hasNatId) {
+    if (nameIsAmbiguous) {
+      return { ambiguous: true, count: ambiguousMatches.length, matches: ambiguousMatches };
+    }
+    return techByName || null;
   }
 
   return null;
@@ -336,7 +411,8 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
 
   // Accumulate daily hours per worker on each valid calendar date
   for (const item of prepped) {
-    if (item.workerName && item.date && item.isDateValid) {
+    const effectiveName = item.workerName || item.matchedTech?.name || "";
+    if (effectiveName && item.date && item.isDateValid) {
       const dailyKey = `${item.workerKey}|${item.date}`;
       cumulativeHours.set(dailyKey, (cumulativeHours.get(dailyKey) || 0) + item.totalHours);
     }
@@ -346,7 +422,8 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
     const errors = [...(item.parseErrors || [])];
     const warnings = [];
 
-    if (!item.workerName) {
+    const effectiveName = item.workerName || item.matchedTech?.name || "";
+    if (!effectiveName) {
       errors.push("Missing technician name");
     }
 
@@ -363,7 +440,9 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
     }
 
     // Technician match checks
-    if (item.matchedTech?.ambiguous) {
+    if (item.matchedTech?.conflict) {
+      errors.push(item.matchedTech.message);
+    } else if (item.matchedTech?.ambiguous) {
       errors.push(`Multiple active technicians (${item.matchedTech.count}) named "${item.workerName}". Provide National ID in CSV to disambiguate.`);
     } else if (!item.matchedTech && item.workerName) {
       if (!allowExternalContractors) {
@@ -371,29 +450,36 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
       } else {
         warnings.push(`Technician "${item.workerName}" not found in registry; importing as external contractor.`);
       }
+    } else if (!item.matchedTech && !item.workerName) {
+      errors.push("National ID not found in active technician registry");
+    }
+
+    if (item.matchedTech?.unverifiedIdWarning) {
+      warnings.push(item.matchedTech.unverifiedIdWarning);
     }
 
     // Batch duplicate check: same worker, date, and dispatch
-    if (item.workerName && item.date && item.resolvedDispatchId) {
+    if (effectiveName && item.date && item.resolvedDispatchId) {
       const entryKey = `${item.workerKey}|${item.date}|${item.resolvedDispatchId}`;
       if (seenEntries.has(entryKey)) {
-        errors.push(`Duplicate entry in batch for "${item.workerName}" on ${item.date} under this dispatch (matches row ${seenEntries.get(entryKey)})`);
+        errors.push(`Duplicate entry in batch for "${effectiveName}" on ${item.date} under this dispatch (matches row ${seenEntries.get(entryKey)})`);
       } else {
         seenEntries.set(entryKey, item.rowId);
       }
     }
 
     // Cumulative daily hours check across batch
-    if (item.workerName && item.date && item.isDateValid) {
+    if (effectiveName && item.date && item.isDateValid) {
       const dailyKey = `${item.workerKey}|${item.date}`;
       const dailyTotal = cumulativeHours.get(dailyKey) || 0;
       if (dailyTotal > 24 && item.totalHours <= 24) {
-        errors.push(`Cumulative daily hours (${dailyTotal}h) for "${item.workerName}" on ${item.date} exceed 24h limit`);
+        errors.push(`Cumulative daily hours (${dailyTotal}h) for "${effectiveName}" on ${item.date} exceed 24h limit`);
       }
     }
 
     return {
       ...item,
+      workerName: effectiveName,
       errors,
       warnings,
       isValid: errors.length === 0
