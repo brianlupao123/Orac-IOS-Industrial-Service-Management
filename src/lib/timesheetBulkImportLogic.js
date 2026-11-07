@@ -233,6 +233,14 @@ export function parseDelimitedText(text) {
   });
 }
 
+// Helper to resolve technician display name across profile variants (name or first_name + last_name)
+export function technicianDisplayName(tech) {
+  if (!tech) return "";
+  if (tech.name && String(tech.name).trim()) return String(tech.name).trim();
+  const parts = [tech.first_name, tech.last_name].filter(Boolean).map((s) => String(s).trim()).filter(Boolean);
+  return parts.join(" ");
+}
+
 // Exact matching for active technician profiles (no loose substring or trade fallback)
 // Normalized whitespace matching and ambiguous name detection with National ID disambiguation and conflict detection
 export function matchTechnician(row, technicians) {
@@ -293,7 +301,7 @@ export function matchTechnician(row, technicians) {
         return {
           conflict: true,
           techById,
-          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${technicianDisplayName(techById)}).`
         };
       }
       return {
@@ -311,7 +319,7 @@ export function matchTechnician(row, technicians) {
           conflict: true,
           techById,
           techByName,
-          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+          message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${technicianDisplayName(techById)}).`
         };
       }
       return techById;
@@ -321,7 +329,7 @@ export function matchTechnician(row, technicians) {
     if (!techById && techByName) {
       return {
         ...techByName,
-        unverifiedIdWarning: `National ID "${row.nationalId}" was not found for any active technician; matched by name "${techByName.name || techByName.first_name}".`
+        unverifiedIdWarning: `National ID "${row.nationalId}" was not found for any active technician; matched by name "${technicianDisplayName(techByName)}".`
       };
     }
 
@@ -330,7 +338,7 @@ export function matchTechnician(row, technicians) {
       return {
         conflict: true,
         techById,
-        message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${techById.name || techById.first_name}).`
+        message: `Technician name "${row.workerName}" does not match National ID "${row.nationalId}" (National ID belongs to ${technicianDisplayName(techById)}).`
       };
     }
 
@@ -411,7 +419,7 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
 
   // Accumulate daily hours per worker on each valid calendar date
   for (const item of prepped) {
-    const effectiveName = item.workerName || item.matchedTech?.name || "";
+    const effectiveName = item.workerName || technicianDisplayName(item.matchedTech);
     if (effectiveName && item.date && item.isDateValid) {
       const dailyKey = `${item.workerKey}|${item.date}`;
       cumulativeHours.set(dailyKey, (cumulativeHours.get(dailyKey) || 0) + item.totalHours);
@@ -422,8 +430,8 @@ export function validateImportBatch(parsedRows, technicians, dispatches, default
     const errors = [...(item.parseErrors || [])];
     const warnings = [];
 
-    const effectiveName = item.workerName || item.matchedTech?.name || "";
-    if (!effectiveName) {
+    const effectiveName = item.workerName || technicianDisplayName(item.matchedTech);
+    if (!effectiveName && !item.nationalId) {
       errors.push("Missing technician name");
     }
 
