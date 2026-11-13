@@ -16,6 +16,7 @@ import { ICONS } from "../components/icons.jsx";
 import Button from "../components/ui/Button.jsx";
 import Badge from "../components/ui/Badge.jsx";
 import SectionTitle from "../components/ui/SectionTitle.jsx";
+import SalesMaterialsSummary from "../components/SalesMaterialsSummary.jsx";
 
 // Business wording for the ledger. reference_type (what the movement was
 // for) wins over the raw in/out/adjustment category when present.
@@ -36,6 +37,11 @@ function movementLabel(m) {
 }
 
 export default function InventoryPage({ user }) {
+  if (user.role === "Sales") return <SalesMaterialsSummary />;
+  return <StockInventoryPage user={user} />;
+}
+
+function StockInventoryPage({ user }) {
   const [items, setItems] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
