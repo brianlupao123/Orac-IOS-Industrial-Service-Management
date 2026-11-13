@@ -54,8 +54,6 @@ export default function ContractorStatementModal({ isOpen, onClose, employee, mo
     window.print();
   }
 
-  const pastelCode = employee.employee_code || employee.supplier_code || employee.code || "On file";
-  const settlementInfo = employee.phone_number || employee.ecocash_number || (employee.bank_name ? `${employee.bank_name}: ${employee.bank_account}` : "EcoCash Registered");
   const siteProject = employee.assigned_site || employee.project_title || "Solar Project / Commercial Operations";
 
   return (
@@ -82,10 +80,7 @@ export default function ContractorStatementModal({ isOpen, onClose, employee, mo
                 <h1 className="text-ux-title font-bold tracking-tight text-orac-text-primary">HANDON ENTERPRISES P/L</h1>
                 <p className="text-ux-caption font-semibold tracking-wider text-orac-text-secondary uppercase">T/A ORAC SYSTEMS · INDUSTRIAL SERVICE MANAGEMENT</p>
               </div>
-              <div className="text-right">
-                <Badge tone="neutral">Contractor Statement</Badge>
-                <p className="mt-1 text-ux-caption text-orac-text-secondary">Pastel Ref: <span className="font-mono font-bold text-orac-text-primary">{pastelCode}</span></p>
-              </div>
+              <Badge tone="neutral">Contractor Statement</Badge>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-4 text-ux-caption sm:grid-cols-4">
@@ -108,12 +103,6 @@ export default function ContractorStatementModal({ isOpen, onClose, employee, mo
             </div>
 
             <div className="mt-3 flex flex-wrap gap-4 text-ux-caption bg-orac-canvas p-2.5 rounded border border-orac-border-default">
-              <div>
-                <span className="text-orac-text-muted">National ID:</span> <span className="font-semibold text-orac-text-primary">{employee.national_id || "On file"}</span>
-              </div>
-              <div>
-                <span className="text-orac-text-muted">Settlement Channel:</span> <span className="font-semibold text-orac-text-primary">{settlementInfo}</span>
-              </div>
               <div>
                 <span className="text-orac-text-muted">Days Logged:</span> <span className="font-semibold text-orac-text-primary">{employee.days_worked || "—"}</span>
               </div>

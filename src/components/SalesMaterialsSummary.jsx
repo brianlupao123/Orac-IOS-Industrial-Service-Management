@@ -45,7 +45,7 @@ export default function SalesMaterialsSummary() {
     <PageHeaderBanner eyebrow="Sales portfolio" title="Materials used" subtitle="Review materials recorded on your assigned client work. Stock balances, supplier details and internal costs are controlled by Operations." iconPath={ICONS.inventory} />
     {error && <ErrorBanner message={error} />}
     {loading ? <PageLoadingSkeleton label="Loading assigned work" /> : dispatches.length === 0
-      ? <PageEmptyState iconPath={ICONS.inventory} title="No assigned dispatches" subtitle="Materials will appear here when work is dispatched for your assigned clients." />
+      ? <PageEmptyState iconPath={ICONS.inventory} title="No assigned accounts or dispatches" subtitle="Ask an Admin or Management user to assign you to a client or quote. Materials appear after work is dispatched for that portfolio." />
       : <section className="border-y border-orac-border-default bg-orac-surface px-5 py-5" aria-label="Portfolio materials">
         <Field id="sales-materials-dispatch" label="Dispatch" className="max-w-xl">
         <Select id="sales-materials-dispatch" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
