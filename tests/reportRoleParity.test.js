@@ -57,15 +57,20 @@ test("portal REPORT_TABS keys cover every backend reportGuard key", () => {
 });
 
 test("portal REPORT_TABS does not contain tabs absent from backend guards", () => {
-  // technician-payroll is portal-only (uses requirePermission, not reportGuards)
+  // technician-payroll and jobs are portal-only/dedicated routes (not in reportGuards)
   const extras = Object.keys(portalRoles).filter(
-    (k) => !backendRoles[k] && k !== "technician-payroll"
+    (k) => !backendRoles[k] && k !== "technician-payroll" && k !== "jobs"
   );
   assert.deepStrictEqual(
     extras,
     [],
     `Portal has extra tabs not in backend: ${extras.join(", ")}`
   );
+});
+
+test("jobs tab roles match authorized jobs tracker roles", () => {
+  const expected = ["Admin", "Finance", "Management", "Operations", "Sales"];
+  assert.deepStrictEqual(portalRoles.jobs, expected);
 });
 
 test("per-tab roles match backend exactly", () => {

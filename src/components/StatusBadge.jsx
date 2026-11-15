@@ -46,6 +46,11 @@ const STATUS_TONE_MAP = {
   Triage: "warning",
   Converted_To_Quote: "success",
   Converted_To_Dispatch: "success",
+  // Jobs Tracker
+  Waiting_For_PO: "warning",
+  WIP: "info",
+  Ready_To_Prepare_Invoice: "success",
+  Settled: "neutral",
 };
 
 /** Human-readable fallback labels for statuses not in timesheetWorkflowFlags */
@@ -63,6 +68,10 @@ const LABEL_OVERRIDES = {
   Field_Dispatch: "Field Dispatch",
   Converted_To_Quote: "Converted To Quote",
   Converted_To_Dispatch: "Converted To Dispatch",
+  Waiting_For_PO: "Waiting for Client PO",
+  WIP: "Work in Progress",
+  Ready_To_Prepare_Invoice: "Ready to Prepare Invoice",
+  Settled: "Settled",
 };
 
 function resolveLabel(status) {

@@ -10,10 +10,12 @@ import PageHeaderBanner from "../components/PageHeaderBanner.jsx";
 import { ErrorBanner } from "../components/PageStates.jsx";
 import { ICONS } from "../components/icons.jsx";
 import TechnicianPayrollPanel from "../components/TechnicianPayrollPanel.jsx";
+import JobsTrackerPanel from "../components/JobsTrackerPanel.jsx";
 import { csvCell } from "../csvSafe.js";
 import { formatMoney, formatNumber, formatSignedMoney, formatBusinessDate } from "../lib/format.js";
 
 const REPORT_TABS = [
+  { key: "jobs", label: "Jobs", roles: ["Admin", "Management", "Sales", "Operations", "Finance"] },
   { key: "pipeline", label: "Pipeline", roles: ["Admin", "Management", "Sales"] },
   { key: "po-compliance", label: "PO Compliance", roles: ["Admin", "Management", "Finance", "Operations"] },
   { key: "dispatch", label: "Dispatch", roles: ["Admin", "Management", "Operations", "Supervisor"] },
@@ -23,6 +25,7 @@ const REPORT_TABS = [
   { key: "technician-payroll", label: "Technician Payroll", roles: ["Admin", "Management", "Finance"] }
 ];
 const PAYROLL_TAB = "technician-payroll";
+const JOBS_TAB = "jobs";
 
 const QUOTE_STATUS_MEANING = {
   Draft: "Being prepared. Can still be edited or cancelled.",
@@ -59,8 +62,8 @@ export default function ReportsPage({ user }) {
 
   useEffect(() => {
     let cancelled = false;
-    // The payroll tab loads its own month-based data inside TechnicianPayrollPanel.
-    if (active === PAYROLL_TAB) { setData(null); setError(""); setLoading(false); return undefined; }
+    // The payroll and jobs tabs load their own specialized panel components.
+    if (active === PAYROLL_TAB || active === JOBS_TAB) { setData(null); setError(""); setLoading(false); return undefined; }
     setLoading(true);
     setError("");
     reports.get(active)
@@ -216,8 +219,8 @@ export default function ReportsPage({ user }) {
           <PageHeaderBanner className="min-w-0" eyebrow="Operational intelligence" title="Operational Reports" subtitle="Read-only views and exports. Reports do not change quotes, purchase orders, dispatches, stock, or invoices." iconPath={ICONS.report} />
           {active !== PAYROLL_TAB && <button
             onClick={handleExportCsv}
-            disabled={loading || !canExport}
-            className="flex min-h-11 items-center justify-center gap-2 self-start rounded-lg bg-orac-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-500 disabled:opacity-50 sm:self-auto"
+            disabled={loading || !canExport || active === JOBS_TAB}
+            className={`flex min-h-11 items-center justify-center gap-2 self-start rounded-lg bg-orac-blue px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sky-500 disabled:opacity-50 sm:self-auto ${active === JOBS_TAB ? "hidden" : ""}`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -251,6 +254,8 @@ export default function ReportsPage({ user }) {
       <div className="min-w-0">
         {active === PAYROLL_TAB ? (
           <TechnicianPayrollPanel user={user} />
+        ) : active === JOBS_TAB ? (
+          <JobsTrackerPanel user={user} />
         ) : loading ? (
           <div data-evidence="reports-loading" className="flex min-h-40 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500">Loading report data...</div>
         ) : (
