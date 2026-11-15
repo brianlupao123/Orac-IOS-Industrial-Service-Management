@@ -38,22 +38,29 @@ export default function JobsTrackerPanel({ user }) {
   function handleExportCsv() {
     if (!jobs || jobs.length === 0) return;
     const columnNames = [
-      "job_id",
+      "id",
       "quote_number",
-      "client_id",
-      "site_id",
+      "client_name",
+      "site_name",
       "stage",
       "status",
-      "po_reference",
+      "po_number",
       "po_status",
+      "dispatch_id",
       "dispatch_number",
-      "actual_hours",
+      "actual_field_hours",
       "commercial_owner",
       "created_at"
     ];
     const headers = columnNames.join(",");
     const rows = jobs.map((row) =>
-      columnNames.map((col) => csvCell(row[col])).join(",")
+      columnNames.map((col) => {
+        let val = row[col];
+        if (col === "actual_field_hours" && val === undefined) val = row.actual_hours;
+        if (col === "po_number" && val === undefined) val = row.po_reference;
+        if (col === "id" && val === undefined) val = row.job_id;
+        return csvCell(val);
+      }).join(",")
     );
     const csv = [headers, ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -75,11 +82,11 @@ export default function JobsTrackerPanel({ user }) {
   }
 
   const list = jobs || [];
-  const waitingPo = list.filter((r) => r.status === "Waiting_For_PO").length;
-  const wip = list.filter((r) => r.status === "WIP").length;
-  const readyInvoice = list.filter((r) => r.status === "Ready_To_Prepare_Invoice").length;
-  const invoiced = list.filter((r) => r.status === "Invoiced" || r.status === "Settled").length;
-  const totalActualHours = list.reduce((sum, r) => sum + Number(r.actual_hours || 0), 0);
+  const waitingPo = list.filter((r) => r.status === "Waiting_For_PO" || r.status === "Approved_Pending_PO").length;
+  const wip = list.filter((r) => r.status === "WIP" || r.status === "Field_Dispatch").length;
+  const readyInvoice = list.filter((r) => r.status === "Ready_For_Invoice" || r.status === "Ready_To_Prepare_Invoice").length;
+  const invoiced = list.filter((r) => r.status === "Invoiced" || r.status === "Completed" || r.status === "Settled").length;
+  const totalActualHours = list.reduce((sum, r) => sum + Number(r.actual_field_hours ?? r.actual_hours ?? 0), 0);
 
   return (
     <div data-evidence="jobs-tracker-panel" className="space-y-5 py-2">
@@ -141,35 +148,35 @@ export default function JobsTrackerPanel({ user }) {
             {canJobCards && row.dispatch_id && (
               <RecordLink user={user} path="/job-cards" param="id" id={row.dispatch_id} what="job card" name={row.dispatch_number || row.dispatch_id} />
             )}
-            {canInvoiceReadiness && row.status === "Ready_To_Prepare_Invoice" && row.dispatch_id && (
-              <RecordLink user={user} path="/invoice-readiness" param="id" id={row.dispatch_id} what="invoice readiness" name={row.dispatch_number} />
+            {canInvoiceReadiness && (row.status === "Ready_For_Invoice" || row.status === "Ready_To_Prepare_Invoice") && row.dispatch_id && (
+              <RecordLink user={user} path="/invoice-readiness" param="id" id={row.dispatch_id} what="invoice readiness" name={row.dispatch_number || row.dispatch_id} />
             )}
           </div>
         )}
         emptyStateClassName="px-5 py-6 flex flex-col items-center justify-center text-center"
         emptyText="No jobs found."
         renderRow={(row) => (
-          <tr key={row.job_id} className="hover:bg-orac-surface-muted/50">
+          <tr key={row.id || row.job_id} className="hover:bg-orac-surface-muted/50">
             <td className="px-5 py-3.5 font-medium text-orac-text-primary">
               <div>{row.quote_number || row.quote_id}</div>
               {row.commercial_owner && <div className="text-ux-caption text-orac-text-muted">{row.commercial_owner}</div>}
             </td>
             <td className="px-5 py-3.5 text-orac-text-secondary">
-              <div>{row.client_id || "\u2014"}</div>
-              {row.site_id && <div className="text-ux-caption text-orac-text-muted">{row.site_id}</div>}
+              <div>{row.client_name || row.client_id || "\u2014"}</div>
+              {(row.site_name || row.site_id) && <div className="text-ux-caption text-orac-text-muted">{row.site_name || row.site_id}</div>}
             </td>
             <td className="px-5 py-3.5">
               <StatusBadge status={row.status} />
             </td>
             <td className="px-5 py-3.5 text-orac-text-secondary">
-              <div>{row.po_reference || "\u2014"}</div>
-              <div className="text-ux-caption text-orac-text-muted">{row.po_status.replace(/_/g, " ")}</div>
+              <div>{row.po_number || row.po_reference || "\u2014"}</div>
+              <div className="text-ux-caption text-orac-text-muted">{(row.po_status || "").replace(/_/g, " ")}</div>
             </td>
             <td className="px-5 py-3.5 text-orac-text-secondary">
               {row.dispatch_number || (row.dispatch_id ? row.dispatch_id : "\u2014")}
             </td>
             <td className="px-5 py-3.5 text-orac-text-primary">
-              <span className="font-semibold">{formatNumber(row.actual_hours || 0)} hrs</span>
+              <span className="font-semibold">{formatNumber(row.actual_field_hours ?? row.actual_hours ?? 0)} hrs</span>
               {row.actual_hours_breakdown && (row.actual_hours_breakdown.ot_15 > 0 || row.actual_hours_breakdown.ot_20 > 0) && (
                 <div className="text-ux-caption text-orac-text-muted">
                   {row.actual_hours_breakdown.normal}h N / {row.actual_hours_breakdown.ot_15}h 1.5x / {row.actual_hours_breakdown.ot_20}h 2.0x
