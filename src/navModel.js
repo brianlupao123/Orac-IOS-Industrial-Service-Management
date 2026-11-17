@@ -1,3 +1,9 @@
+import { fleetHseEnabled } from "./fleetAndHseFlags.js";
+import { procurementEnabled } from "./procurementFlags.js";
+import { artisanVaultEnabled } from "./artisanFlags.js";
+import { surveysEnabled } from "./surveyFlags.js";
+import { feedbackAndQrEnabled } from "./feedbackFlags.js";
+import { iotAndSyncEnabled } from "./iotAndSyncFlags.js";
 import { canAccessRoute, visibleNavigationGroups } from "./accessPolicy.js";
 
 // Sidebar and Mobile Drawer navigation model.
@@ -33,17 +39,30 @@ const PRESENTATION_ORDER = Object.freeze([
   {
     id: "commercial",
     label: "Commercial",
-    paths: ["/quotations", "/contracts", "/finance", "/invoice-readiness", "/internal-requests", "/service-requests", "/portal"]
+    paths: [
+      "/quotations", "/contracts", "/finance", "/invoice-readiness", "/internal-requests", "/service-requests", "/portal",
+      ...(surveysEnabled() ? ["/surveys"] : []),
+      ...(feedbackAndQrEnabled() ? ["/feedback"] : [])
+    ]
   },
   {
     id: "field-work",
     label: "Field Work",
-    paths: ["/job-cards", "/worksheets", "/monthly-worksheets", "/kiosk"]
+    paths: [
+      "/job-cards",
+      "/worksheets",
+      "/monthly-worksheets",
+      "/kiosk",
+      ...(fleetHseEnabled() ? ["/fleet", "/hse"] : []),
+      ...(artisanVaultEnabled() ? ["/artisans"] : []),
+      ...(feedbackAndQrEnabled() ? ["/qr-tools"] : []),
+      ...(iotAndSyncEnabled() ? ["/telemetry"] : [])
+    ]
   },
   {
     id: "inventory",
     label: "Inventory",
-    paths: ["/inventory"]
+    paths: procurementEnabled() ? ["/inventory", "/procurement"] : ["/inventory"]
   },
   {
     id: "reports",

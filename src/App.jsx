@@ -1,3 +1,9 @@
+import { procurementEnabled } from "./procurementFlags.js";
+import { fleetHseEnabled } from "./fleetAndHseFlags.js";
+import { artisanVaultEnabled } from "./artisanFlags.js";
+import { surveysEnabled } from "./surveyFlags.js";
+import { feedbackAndQrEnabled } from "./feedbackFlags.js";
+import { iotAndSyncEnabled } from "./iotAndSyncFlags.js";
 import React, { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { auth, onSessionExpired, uatState } from "./api/client.js";
@@ -11,6 +17,14 @@ import EnrollmentPage from "./pages/EnrollmentPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import WorksheetsPage from "./pages/WorksheetsPage.jsx";
 import InventoryPage from "./pages/InventoryPage.jsx";
+import ProcurementPage from "./pages/ProcurementPage.jsx";
+import FleetManagementPage from "./pages/FleetManagementPage.jsx";
+import HseCompliancePage from "./pages/HseCompliancePage.jsx";
+import ArtisanVaultPage from "./pages/ArtisanVaultPage.jsx";
+import VirtualSurveysPage from "./pages/VirtualSurveysPage.jsx";
+import ClientFeedbackPage from "./pages/ClientFeedbackPage.jsx";
+import QrToolsPage from "./pages/QrToolsPage.jsx";
+import PlantTelemetryPage from "./pages/PlantTelemetryPage.jsx";
 import ReportsPage from "./pages/ReportsPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import ImporterPage from "./pages/ImporterPage.jsx";
@@ -116,6 +130,30 @@ export default function App() {
         <Route path="/kiosk" element={<GuardedRoute user={user} path="/kiosk"><KioskModePage user={user} /></GuardedRoute>} />
         <Route path="/contracts" element={<GuardedRoute user={user} path="/contracts"><ContractsPage user={user} /></GuardedRoute>} />
         <Route path="/inventory" element={<GuardedRoute user={user} path="/inventory"><InventoryPage user={user} /></GuardedRoute>} />
+        {procurementEnabled() && (
+          <Route path="/procurement" element={<GuardedRoute user={user} path="/procurement"><ProcurementPage user={user} /></GuardedRoute>} />
+        )}
+        {fleetHseEnabled() && (
+          <>
+            <Route path="/fleet" element={<GuardedRoute user={user} path="/fleet"><FleetManagementPage user={user} /></GuardedRoute>} />
+            <Route path="/hse" element={<GuardedRoute user={user} path="/hse"><HseCompliancePage user={user} /></GuardedRoute>} />
+          </>
+        )}
+        {artisanVaultEnabled() && (
+          <Route path="/artisans" element={<GuardedRoute user={user} path="/artisans"><ArtisanVaultPage user={user} /></GuardedRoute>} />
+        )}
+        {surveysEnabled() && (
+          <Route path="/surveys" element={<GuardedRoute user={user} path="/surveys"><VirtualSurveysPage user={user} /></GuardedRoute>} />
+        )}
+        {feedbackAndQrEnabled() && (
+          <>
+            <Route path="/feedback" element={<GuardedRoute user={user} path="/feedback"><ClientFeedbackPage user={user} /></GuardedRoute>} />
+            <Route path="/qr-tools" element={<GuardedRoute user={user} path="/qr-tools"><QrToolsPage user={user} /></GuardedRoute>} />
+          </>
+        )}
+        {iotAndSyncEnabled() && (
+          <Route path="/telemetry" element={<GuardedRoute user={user} path="/telemetry"><PlantTelemetryPage user={user} /></GuardedRoute>} />
+        )}
         <Route path="/reports" element={<GuardedRoute user={user} path="/reports"><ReportsPage user={user} /></GuardedRoute>} />
         <Route path="/job-cards/:id" element={<GuardedRoute user={user} path="/job-cards"><DispatchJobCardPage user={user} /></GuardedRoute>} />
         <Route path="/invoice-readiness/:id" element={<GuardedRoute user={user} path="/invoice-readiness"><InvoiceReadinessPage /></GuardedRoute>} />

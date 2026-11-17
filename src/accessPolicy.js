@@ -1,3 +1,9 @@
+import { fleetHseEnabled } from "./fleetAndHseFlags.js";
+import { procurementEnabled } from "./procurementFlags.js";
+import { artisanVaultEnabled } from "./artisanFlags.js";
+import { surveysEnabled } from "./surveyFlags.js";
+import { feedbackAndQrEnabled } from "./feedbackFlags.js";
+import { iotAndSyncEnabled } from "./iotAndSyncFlags.js";
 export const ROLES = Object.freeze({
   ADMIN: "Admin",
   MANAGEMENT: "Management",
@@ -47,6 +53,24 @@ export const ROUTE_ACCESS = Object.freeze({
   // Read-only history of the older forms, in the one Timesheet shape.
   "/legacy-history": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR],
   "/inventory": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SALES],
+  ...(procurementEnabled() ? { "/procurement": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.FINANCE] } : {}),
+  ...(fleetHseEnabled() ? {
+    "/fleet": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.FINANCE],
+    "/hse": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.TECHNICIAN]
+  } : {}),
+  ...(artisanVaultEnabled() ? {
+    "/artisans": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.TECHNICIAN]
+  } : {}),
+  ...(surveysEnabled() ? {
+    "/surveys": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.SALES, ROLES.CLIENT_VIEWER]
+  } : {}),
+  ...(feedbackAndQrEnabled() ? {
+    "/feedback": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.SALES, ROLES.CLIENT_VIEWER],
+    "/qr-tools": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.TECHNICIAN]
+  } : {}),
+  ...(iotAndSyncEnabled() ? {
+    "/telemetry": [ROLES.ADMIN, ROLES.MANAGEMENT, ROLES.OPERATIONS, ROLES.SUPERVISOR, ROLES.TECHNICIAN, ROLES.SALES, ROLES.CLIENT_VIEWER]
+  } : {}),
   "/reports": [...operationalRoles, ROLES.SALES, ROLES.FINANCE],
   // Read-only operational record. The server further scopes Supervisor and
   // Technician access to dispatches they are assigned to.
@@ -78,6 +102,24 @@ export const NAV_ITEMS = Object.freeze([
   { path: "/monthly-worksheets", label: "Worksheets" },
   ...(F.workflowUi ? [{ path: "/timesheet-workflow", label: "Timesheet Workflow" }] : []),
   { path: "/inventory", label: "Inventory" },
+  ...(procurementEnabled() ? [{ path: "/procurement", label: "Procurement" }] : []),
+  ...(fleetHseEnabled() ? [
+    { path: "/fleet", label: "Fleet Logistics" },
+    { path: "/hse", label: "HSE Compliance" }
+  ] : []),
+  ...(artisanVaultEnabled() ? [
+    { path: "/artisans", label: "Artisan Vault" }
+  ] : []),
+  ...(surveysEnabled() ? [
+    { path: "/surveys", label: "Virtual Surveys" }
+  ] : []),
+  ...(feedbackAndQrEnabled() ? [
+    { path: "/feedback", label: "Client Feedback" },
+    { path: "/qr-tools", label: "QR Optical Tools" }
+  ] : []),
+  ...(iotAndSyncEnabled() ? [
+    { path: "/telemetry", label: "Plant Telemetry & Sync" }
+  ] : []),
   { path: "/job-cards", label: "Job Cards" },
   { path: "/invoice-readiness", label: "Invoice Readiness" },
   { path: "/reports", label: "Reports" },
@@ -99,17 +141,29 @@ export const NAV_GROUPS = Object.freeze([
   {
     id: "commercial",
     label: "Commercial",
-    paths: ["/portal", "/service-requests", "/quotations", "/finance", "/internal-requests"]
+    paths: [
+      "/portal", "/service-requests", "/quotations", "/finance", "/internal-requests",
+      ...(surveysEnabled() ? ["/surveys"] : []),
+      ...(feedbackAndQrEnabled() ? ["/feedback"] : [])
+    ]
   },
   {
     id: "field-work",
     label: "Field Work",
-    paths: F.workflowUi ? ["/worksheets", "/monthly-worksheets", "/timesheet-workflow"] : ["/worksheets", "/monthly-worksheets"]
+    paths: [
+      "/worksheets",
+      "/monthly-worksheets",
+      ...(F.workflowUi ? ["/timesheet-workflow"] : []),
+      ...(fleetHseEnabled() ? ["/fleet", "/hse"] : []),
+      ...(artisanVaultEnabled() ? ["/artisans"] : []),
+      ...(feedbackAndQrEnabled() ? ["/qr-tools"] : []),
+      ...(iotAndSyncEnabled() ? ["/telemetry"] : [])
+    ]
   },
   {
     id: "inventory",
     label: "Inventory",
-    paths: ["/inventory"]
+    paths: procurementEnabled() ? ["/inventory", "/procurement"] : ["/inventory"]
   },
   {
     id: "reports",

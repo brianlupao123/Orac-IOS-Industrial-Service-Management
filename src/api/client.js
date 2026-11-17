@@ -937,3 +937,201 @@ export const imports = {
   get(id) { return request(`/imports/${encodeURIComponent(id)}`); },
   template(entity) { return request(`/imports/${encodeURIComponent(entity)}/template`); }
 };
+
+
+// Subsystem 3: Supply Chain & Procurement client
+export const procurement = {
+  listRequests() {
+    return request("/procurement/requests");
+  },
+  createRequest(payload) {
+    return request("/procurement/requests", { method: "POST", body: JSON.stringify(payload) });
+  },
+  approveRequest(id, action, comments = "") {
+    return request(`/procurement/requests/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ action, comments })
+    });
+  },
+  listSupplierPos() {
+    return request("/procurement/supplier-pos");
+  },
+  createSupplierPo(payload) {
+    return request("/procurement/supplier-pos", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listGrns() {
+    return request("/procurement/grns");
+  },
+  receiveGrn(payload) {
+    return request("/procurement/grns", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listStoreIssueVouchers() {
+    return request("/procurement/store-issue-vouchers");
+  },
+  issueStoreVoucher(payload) {
+    return request("/procurement/store-issue-vouchers", { method: "POST", body: JSON.stringify(payload) });
+  },
+  threeWayMatch(payload) {
+    return request("/procurement/three-way-match", { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/procurement/summary");
+  }
+};
+
+// Subsystem 4: Fleet & Logistics client
+export const fleet = {
+  listVehicles() {
+    return request("/fleet/vehicles");
+  },
+  createVehicle(payload) {
+    return request("/fleet/vehicles", { method: "POST", body: JSON.stringify(payload) });
+  },
+  dispatchVehicle(payload) {
+    return request("/fleet/dispatches", { method: "POST", body: JSON.stringify(payload) });
+  },
+  returnVehicle(id, payload) {
+    return request(`/fleet/dispatches/${encodeURIComponent(id)}/return`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  logFuel(payload) {
+    return request("/fleet/fuel-logs", { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/fleet/summary");
+  }
+};
+
+// Subsystem 5: HSE Compliance client
+export const hse = {
+  recordPreDispatchPpe(payload) {
+    return request("/hse/ppe-checklists", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listPpeChecklists() {
+    return request("/hse/ppe-checklists");
+  },
+  createToolboxTalk(payload) {
+    return request("/hse/toolbox-talks", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listToolboxTalks() {
+    return request("/hse/toolbox-talks");
+  },
+  reportIncident(payload) {
+    return request("/hse/incidents", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listIncidents() {
+    return request("/hse/incidents");
+  },
+  getSummary() {
+    return request("/hse/summary");
+  }
+};
+
+// Subsystem 6: HR Artisan Vault & Mine Inductions client
+export const artisans = {
+  createQualification(payload) {
+    return request("/artisans/qualifications", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listQualifications(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/artisans/qualifications${q ? `?${q}` : ""}`);
+  },
+  recordInduction(payload) {
+    return request("/artisans/inductions", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listInductions(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/artisans/inductions${q ? `?${q}` : ""}`);
+  },
+  verifyDispatchGate(payload) {
+    return request("/artisans/verify-dispatch-gate", { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/artisans/summary");
+  }
+};
+
+// Subsystem 10: Virtual Technical Surveys & AI Minutes client
+export const surveys = {
+  bookSurvey(payload) {
+    return request("/surveys/book", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listSurveys(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/surveys${q ? `?${q}` : ""}`);
+  },
+  getMeetingAccess(id) {
+    return request(`/surveys/${encodeURIComponent(id)}/room`);
+  },
+  completeSurvey(id, payload) {
+    return request(`/surveys/${encodeURIComponent(id)}/notes`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  extractAiScope(id, payload) {
+    return request(`/surveys/${encodeURIComponent(id)}/extract-ai-scope`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/surveys/summary");
+  }
+};
+
+// Subsystem 11: Client Feedback & NPS client
+export const feedback = {
+  submitFeedback(payload) {
+    return request("/feedback", { method: "POST", body: JSON.stringify(payload) });
+  },
+  listFeedbacks(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/feedback${q ? `?${q}` : ""}`);
+  },
+  resolveTriage(id, payload) {
+    return request(`/feedback/${encodeURIComponent(id)}/triage`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/feedback/summary");
+  },
+  getQbrDeck() {
+    return request("/reports/qbr-deck");
+  }
+};
+
+// Subsystem 8: Universal QR Optical Engine client
+export const qr = {
+  generateToken(payload) {
+    return request("/qr/generate", { method: "POST", body: JSON.stringify(payload) });
+  }
+};
+
+// Subsystem 12: Plant IoT Telemetry client
+export const telemetry = {
+  ingest(payload) {
+    return request("/telemetry/ingest", { method: "POST", body: JSON.stringify(payload) });
+  },
+  getEquipmentTelemetry(tagId) {
+    return request(`/telemetry/equipment/${encodeURIComponent(tagId)}`);
+  },
+  listAlerts(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/telemetry/alerts${q ? `?${q}` : ""}`);
+  },
+  resolveAlert(id, payload) {
+    return request(`/telemetry/alerts/${encodeURIComponent(id)}/resolve`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  getSummary() {
+    return request("/telemetry/summary");
+  }
+};
+
+// Subsystem 13: Offline Sync Engine client
+export const sync = {
+  batch(payload) {
+    return request("/sync/batch", { method: "POST", body: JSON.stringify(payload) });
+  },
+  getJournal(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return request(`/sync/journal${q ? `?${q}` : ""}`);
+  },
+  resolveConflict(id, payload) {
+    return request(`/sync/conflicts/${encodeURIComponent(id)}/resolve`, { method: "POST", body: JSON.stringify(payload) });
+  }
+};
+
+
